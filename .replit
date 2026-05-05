@@ -30,3 +30,8 @@ externalPort = 80
 
 [nix]
 channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+JWT_SECRET = "48905e0222c444d14458ab0c71bf5153c9fd40117cc8fcea91cb64f2dea677bd"

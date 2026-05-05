@@ -3,13 +3,20 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Juggl backend API — auth, task sync, partner sharing
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: tasks
+    description: Task management and sync
+  - name: partner
+    description: Partner linking and shared tasks
+
 paths:
   /healthz:
     get:
@@ -24,7 +31,377 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/signup:
+    post:
+      operationId: signUp
+      tags: [auth]
+      summary: Create a new account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignUpBody"
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/signin:
+    post:
+      operationId: signIn
+      tags: [auth]
+      summary: Sign in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInBody"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/signout:
+    post:
+      operationId: signOut
+      tags: [auth]
+      summary: Sign out current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: Fetch all tasks for the authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Create a new task
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskBody"
+      responses:
+        "201":
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tasks/sync:
+    post:
+      operationId: syncTasks
+      tags: [tasks]
+      summary: Bulk sync — upload local tasks and receive merged result including partner tasks
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncTasksBody"
+      responses:
+        "200":
+          description: Merged task list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncTasksResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tasks/{id}:
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Update an existing task
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskBody"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete a task
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /partner/status:
+    get:
+      operationId: getPartnerStatus
+      tags: [partner]
+      summary: Get current partnership status
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Partnership status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerStatus"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /partner/link:
+    post:
+      operationId: linkPartner
+      tags: [partner]
+      summary: Invite a partner by email
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkPartnerBody"
+      responses:
+        "200":
+          description: Partnership invitation sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerStatus"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Partner email not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /partner/accept:
+    post:
+      operationId: acceptPartnership
+      tags: [partner]
+      summary: Accept a pending partnership invitation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptPartnershipBody"
+      responses:
+        "200":
+          description: Partnership accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerStatus"
+        "400":
+          description: No pending invitation found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /partner/tasks:
+    get:
+      operationId: listPartnerTasks
+      tags: [partner]
+      summary: Fetch tasks shared by the accepted partner
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Partner task list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +411,253 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+
+    SignUpBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        name:
+          type: string
+        emoji:
+          type: string
+      required:
+        - email
+        - password
+        - name
+
+    SignInBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        userId:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        emoji:
+          type: ["string", "null"]
+      required:
+        - token
+        - userId
+        - name
+        - email
+
+    UserProfile:
+      type: object
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        emoji:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+      required:
+        - userId
+        - name
+        - email
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        text:
+          type: string
+        role:
+          type: string
+        dueDate:
+          type: string
+        time:
+          type: ["string", "null"]
+        isDone:
+          type: boolean
+        assigneeName:
+          type: ["string", "null"]
+        reminderLevel:
+          type: string
+        recurrence:
+          type: ["string", "null"]
+        notifyOthers:
+          type: boolean
+        location:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required:
+        - id
+        - userId
+        - text
+        - role
+        - dueDate
+        - isDone
+        - reminderLevel
+        - notifyOthers
+        - createdAt
+        - updatedAt
+
+    CreateTaskBody:
+      type: object
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        role:
+          type: string
+        dueDate:
+          type: string
+        time:
+          type: ["string", "null"]
+        isDone:
+          type: boolean
+        assigneeName:
+          type: ["string", "null"]
+        reminderLevel:
+          type: string
+        recurrence:
+          type: ["string", "null"]
+        notifyOthers:
+          type: boolean
+        location:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+      required:
+        - text
+        - role
+        - dueDate
+        - isDone
+        - reminderLevel
+        - notifyOthers
+
+    UpdateTaskBody:
+      type: object
+      properties:
+        text:
+          type: string
+        role:
+          type: string
+        dueDate:
+          type: string
+        time:
+          type: ["string", "null"]
+        isDone:
+          type: boolean
+        assigneeName:
+          type: ["string", "null"]
+        reminderLevel:
+          type: string
+        recurrence:
+          type: ["string", "null"]
+        notifyOthers:
+          type: boolean
+        location:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        completedAt:
+          type: ["string", "null"]
+
+    SyncTasksBody:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateTaskBody"
+      required:
+        - tasks
+
+    SyncTasksResponse:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        partnerTasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+      required:
+        - tasks
+        - partnerTasks
+
+    PartnerStatus:
+      type: object
+      properties:
+        status:
+          type: string
+        partnershipId:
+          type: ["string", "null"]
+        partnerId:
+          type: ["string", "null"]
+        partnerName:
+          type: ["string", "null"]
+        partnerEmail:
+          type: ["string", "null"]
+      required:
+        - status
+
+    LinkPartnerBody:
+      type: object
+      properties:
+        email:
+          type: string
+      required:
+        - email
+
+    AcceptPartnershipBody:
+      type: object
+      properties:
+        partnershipId:
+          type: string
+      required:
+        - partnershipId
