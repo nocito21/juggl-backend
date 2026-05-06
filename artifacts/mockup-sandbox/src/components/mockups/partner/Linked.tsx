@@ -1,6 +1,6 @@
 const C = {
-  bg: "#F5F8F6", surface: "#FFFFFF", forest: "#2C4A3E", green: "#4D8B6F",
-  sage: "#8BBF9F", paleGreen: "#D6EDE3", text: "#1C2B25", muted: "#8B9E96",
+  bg: "#F5F8F6", surface: "#FFFFFF", forest: "#3D6B58", green: "#4D8B6F",
+  sage: "#8BBF9F", paleGreen: "#D6EDE3", text: "#2D4438", muted: "#8B9E96",
   border: "rgba(44,74,62,0.08)", shadow: "0 2px 16px rgba(44,74,62,0.07)", shadowLg: "0 6px 28px rgba(44,74,62,0.10)",
 }
 

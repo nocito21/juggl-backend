@@ -1,11 +1,11 @@
 const C = {
   bg: "#F5F8F6",
   surface: "#FFFFFF",
-  forest: "#2C4A3E",
+  forest: "#3D6B58",
   green: "#4D8B6F",
   sage: "#8BBF9F",
   paleGreen: "#D6EDE3",
-  text: "#1C2B25",
+  text: "#2D4438",
   muted: "#8B9E96",
   border: "rgba(44,74,62,0.10)",
   shadow: "0 2px 20px rgba(44,74,62,0.07)",
